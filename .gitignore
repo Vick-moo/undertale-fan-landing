@@ -1,0 +1,12 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# logs & temp
+*.log
+*.tmp
+*~
+
+# dependencies (this project has none — kept so nothing sneaks in)
+node_modules/
