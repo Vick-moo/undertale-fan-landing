@@ -1,0 +1,232 @@
+/* ============================================================
+   blaster.css — 平台按钮 → 骨龙转场（v12）
+   素材：icons/blaster-sheet-left.webp / blaster-sheet-right.webp
+         每张 3 帧横排（closed / mid / open），单帧 392×294
+         帧来源：GIF f0（闭）/ f2（半张 63px）/ f3（全张 88px）
+   锚点：嘴腔最深点 x=14.03% y=67.35%（朝左图），镜像后 x=85.97%
+   布局：两条光束线在 30vh / 70vh（比 v11 更靠中间），
+         上龙靠左朝右、下龙靠右朝左，嘴对准各自的光束线
+   时序：
+     0.00 闭嘴弹出 → 0.16-0.68 抖动
+     → 0.74 后缩 → 0.80 张嘴（3 帧，最后定格在张开）
+     → 0.90 前冲 → 1.00 光束射出 → 1.30 白光从两条光束向外扩散
+     → 2.00 铺满全屏 → 2.25 跳转
+   ============================================================ */
+
+.blaster-overlay {
+  --w: clamp(200px, 28vw, 440px);          /* 龙宽度 */
+  --h: calc(var(--w) * 294 / 392);         /* 龙高度 */
+  --mouth-y: calc(var(--h) * 0.6735);      /* 嘴腔距龙顶部 */
+  /* 光束起点：埋进骨龙头部的不透明区域里。
+     实测 sprite alpha：嘴缝那几行（screen y 263-285）龙头不透明像素止于 x≈154，
+     而 121 + 34px 渐隐 = 155 → 渐隐刚好被龙头挡住，白色从牙缝第一像素就是纯白。
+     （之前 0.55w=222px，渐隐悬在 154→310 的透明嘴缝里，看起来像白板插在嘴里） */
+  --beam-start: calc(var(--w) * 0.27);
+  /* 光束左端渐隐长度：必须很短。之前用 9%（≈108px）做渐隐，
+     结果嘴口那一段是半透明的灰，白要 100 多 px 之后才出来，
+     看起来就像光束悬在嘴外面、而且不是白的。 */
+  --beam-fade: 34px;
+  --beam-h: calc(var(--w) * 0.235);        /* 光束粗细 */
+  --line-top: 30vh;                        /* 上光束线 */
+  --line-bottom: 70vh;                     /* 下光束线 */
+  /* 亮度旋钮（觉得刺眼就往下调，不用改别的地方） */
+  --beam-core: 1;                          /* 光束本体：1 = 纯白（0.9 会变浅灰） */
+  --flash-rgb: 255 255 255;                /* 白屏峰值颜色：跟光束同色（调暗会显得高潮更弱） */
+
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+  contain: strict;
+}
+
+/* ---------- 骨龙 ---------- */
+.blaster {
+  position: absolute;
+  z-index: 3;
+  width: var(--w);
+  height: var(--h);
+  background-size: 300% 100%;
+  background-position: 0% 0%;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+  filter:
+    drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))
+    drop-shadow(0 0 24px rgba(186, 206, 255, 0.32));
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* 上龙：30vh，靠左，朝右 */
+.blaster--top {
+  --dir: 1;
+  left: calc(var(--w) * -0.20);
+  top: calc(var(--line-top) - var(--mouth-y));
+  background-image: url("../../icons/blaster-sheet-right.webp");
+  animation:
+    blasterAct 1.00s cubic-bezier(0.16, 0.86, 0.26, 1) both,
+    jawOpen 0.18s 0.80s steps(1, end) forwards;
+}
+
+/* 下龙：70vh，靠右，朝左 */
+.blaster--bottom {
+  --dir: -1;
+  left: calc(100% - var(--w) * 0.80);
+  top: calc(var(--line-bottom) - var(--mouth-y));
+  background-image: url("../../icons/blaster-sheet-left.webp");
+  animation:
+    blasterAct 1.00s cubic-bezier(0.16, 0.86, 0.26, 1) both,
+    jawOpen 0.18s 0.80s steps(1, end) forwards;
+}
+
+/* 弹出 → 抖动 → 后缩 → 前冲 → 归位 */
+@keyframes blasterAct {
+  0%   { transform: scale(0.72) translateX(calc(var(--dir) * -10px)); opacity: 0; }
+  8%   { transform: scale(1.05) translateX(calc(var(--dir) * 2px)); opacity: 1; }
+  12%  { transform: scale(1) translateX(0); }
+  16%  { transform: translate(calc(var(--dir) * 6px), 2px) rotate(calc(var(--dir) * 2deg)); }
+  26%  { transform: translate(calc(var(--dir) * -6px), -2px) rotate(calc(var(--dir) * -2deg)); }
+  36%  { transform: translate(calc(var(--dir) * 6px), 2px) rotate(calc(var(--dir) * 2deg)); }
+  46%  { transform: translate(calc(var(--dir) * -6px), -2px) rotate(calc(var(--dir) * -2deg)); }
+  56%  { transform: translate(calc(var(--dir) * 5px), 1.5px) rotate(calc(var(--dir) * 1.6deg)); }
+  66%  { transform: translate(calc(var(--dir) * -5px), -1.5px) rotate(calc(var(--dir) * -1.6deg)); }
+  74%  { transform: translateX(calc(var(--dir) * -14px)) scale(0.965); }
+  82%  { transform: translateX(calc(var(--dir) * -14px)) scale(0.965); }
+  90%  { transform: translateX(calc(var(--dir) * 10px)) scale(1.03); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+/* 3 帧张嘴：closed → mid → open，80% 之后定格在张开 */
+@keyframes jawOpen {
+  0%   { background-position: 0% 0; }
+  40%  { background-position: 50% 0; }
+  80%  { background-position: 100% 0; }
+  100% { background-position: 100% 0; }
+}
+
+/* ---------- 光束：从嘴腔内部射出，横穿整屏 ---------- */
+/* z-index 故意低于龙头（3）：光束被牙齿和上下颚自然遮挡，
+   嘴张开的状态在整个发射阶段都看得见，而不是被一大块白色糊住。 */
+.blaster-beam {
+  position: absolute;
+  z-index: 1;
+  height: var(--beam-h);
+  /* 光束本体略微压暗（--beam-core）：纯 255 在暗底上会糊成一片死白，
+     0.9 仍然是白的，但能透出一点层次，眼睛不那么刺 */
+  background: rgba(255, 255, 255, var(--beam-core));
+  box-shadow:
+    0 0 10px 2px rgba(255, 255, 255, 0.7),
+    0 0 28px 9px rgba(255, 255, 255, 0.4),
+    0 0 66px 26px rgba(198, 218, 255, 0.22),
+    0 0 132px 52px rgba(150, 185, 255, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.blaster-beam--top {
+  top: calc(var(--line-top) - var(--beam-h) / 2);
+  left: var(--beam-start);
+  right: 0;
+  transform-origin: 0 50%;
+  /* 用背景渐变做左端淡入（不能用 mask：mask 会把 box-shadow 一起裁掉，
+     发光就没了）。渐隐长度由 --beam-fade 控制，必须远短于到嘴口的距离，
+     这样光束在还没露出嘴之前就已经是纯白。 */
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, var(--beam-core)) var(--beam-fade),
+    rgba(255, 255, 255, var(--beam-core)) 100%
+  );
+  animation: beamGrow 0.22s 1.00s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+.blaster-beam--bottom {
+  top: calc(var(--line-bottom) - var(--beam-h) / 2);
+  right: var(--beam-start);
+  left: 0;
+  transform-origin: 100% 50%;
+  background: linear-gradient(
+    to left,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, var(--beam-core)) var(--beam-fade),
+    rgba(255, 255, 255, var(--beam-core)) 100%
+  );
+  animation: beamGrow 0.22s 1.00s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+@keyframes beamGrow {
+  0%   { transform: scaleX(0) scaleY(0.35); opacity: 0; }
+  12%  { opacity: 1; }
+  100% { transform: scaleX(1) scaleY(1); opacity: 1; }
+}
+
+/* ---------- 白光：从两条光束的位置向上下扩散，直到铺满全屏 ---------- */
+.blaster-flash {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  height: 50%;
+  /* 峰值由 --flash-rgb 控制（默认 238/240/245 ≈ 亮度 240，不再是 255）。
+     两块面板颜色必须完全一致，否则 50% 交界处会出现一条色差带；也只加中性白。
+     box-shadow 刻意压得很轻：两块面板的阴影会在屏幕中线互相叠加，
+     alpha 一大就会在满白时出现一条 240→251 的亮带（已实测）。 */
+  background: rgb(var(--flash-rgb));
+  box-shadow:
+    0 0 28px 10px rgba(255, 255, 255, 0.16),
+    0 0 84px 38px rgba(255, 255, 255, 0.09),
+    0 0 168px 80px rgba(255, 255, 255, 0.05);
+  opacity: 0;
+  transform: scaleY(0);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* 上半屏：以 30vh 那条光束为轴（元素 0-50vh，30vh = 60%） */
+.blaster-flash--top {
+  top: 0;
+  transform-origin: 50% 60%;
+  animation: flashSpread 0.70s 1.55s cubic-bezier(0.32, 0.06, 0.24, 1) forwards;
+}
+
+/* 下半屏：以 70vh 那条光束为轴（元素 50-100vh，70vh = 40%） */
+.blaster-flash--bottom {
+  bottom: 0;
+  transform-origin: 50% 40%;
+  animation: flashSpread 0.70s 1.55s cubic-bezier(0.32, 0.06, 0.24, 1) forwards;
+}
+
+/* 两块面板的 box-shadow 会在屏幕中线互相叠加成一条亮带（暗色峰值时肉眼可见，
+   实测 240 底上会冒出 +3 的台阶），所以让它随扩散淡到 0：
+   扩散过程中保留柔边，两块面板合拢时已经归零 → 无接缝。 */
+@keyframes flashSpread {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+    box-shadow: 0 0 28px 10px rgba(255, 255, 255, 0.16), 0 0 84px 38px rgba(255, 255, 255, 0.09), 0 0 168px 80px rgba(255, 255, 255, 0.05);
+  }
+  8% { opacity: 1; }
+  70% {
+    box-shadow: 0 0 28px 10px rgba(255, 255, 255, 0.16), 0 0 84px 38px rgba(255, 255, 255, 0.09), 0 0 168px 80px rgba(255, 255, 255, 0.05);
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+    box-shadow: 0 0 28px 10px rgba(255, 255, 255, 0), 0 0 84px 38px rgba(255, 255, 255, 0), 0 0 168px 80px rgba(255, 255, 255, 0);
+  }
+}
+
+/* ---------- 手机端 ---------- */
+@media (max-width: 720px) {
+  .blaster-overlay {
+    --w: clamp(170px, 52vw, 260px);
+  }
+}
+
+/* ---------- 减少动效 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .blaster, .blaster-beam, .blaster-flash { animation: none !important; }
+}

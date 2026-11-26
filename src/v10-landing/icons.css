@@ -1,0 +1,139 @@
+/* ============================================================
+   icons.css — 用 AI 生成的像素图替换页面里手绘的 SVG 像素画
+   放在 style.css 之后加载，只做覆盖，不动原文件
+   ============================================================ */
+
+/* ---------- 1. 藏掉原来的手绘 SVG 像素画 ---------- */
+/* 只藏 sprite 里的，不碰 UI 箭头 */
+.sprite > .sprite__svg,
+.menu__cursor > .heart-mini {
+  display: none !important;
+}
+
+/* ---------- 2. sprite 容器改成图片 ---------- */
+.sprite {
+  aspect-ratio: 1 / 1;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  image-rendering: pixelated;
+}
+
+/* 红心 */
+.sprite--heart {
+  aspect-ratio: 128 / 127;
+  background-image: url("../../icons/1-heart.png");
+  animation: heartFloat 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px rgba(255, 43, 43, 0.30));
+}
+
+/* 金色花 */
+.sprite--flower {
+  aspect-ratio: 128 / 124;
+  background-image: url("../../icons/2-flower.png");
+  transform-origin: 50% 88%;
+  animation: flowerSway 4.2s ease-in-out infinite;
+}
+
+/* 骷髅头 */
+.sprite--skull {
+  aspect-ratio: 128 / 118;
+  background-image: url("../../icons/3-skull.png");
+  animation: floatY 4s ease-in-out infinite;
+}
+
+/* 兜帽牧羊人 */
+.sprite--shepherd {
+  aspect-ratio: 66 / 128;
+  background-image: url("../../icons/4-shepherd.png");
+  transform-origin: 50% 100%;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+/* 骷髅兄弟 */
+.sprite--twins {
+  aspect-ratio: 171 / 192;
+  background-image: url("../../icons/5-brothers.png");
+  transform-origin: 50% 60%;
+  animation: twinsBob 3.2s ease-in-out infinite;
+}
+
+/* 鱼骑士 */
+.sprite--trident {
+  aspect-ratio: 79 / 128;
+  background-image: url("../../icons/6-fishknight.png");
+  transform-origin: 50% 100%;
+  animation: breathe 4.4s ease-in-out infinite reverse;
+}
+
+/* ---------- 3. FIGHT 按钮的小红心光标 ---------- */
+.menu__cursor {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  background: url("../../icons/1-heart.png") center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px rgba(255, 43, 43, 0.6));
+}
+
+/* ---------- 4. 四个战斗按钮图标 ---------- */
+/* 图只挂在 ::after 上。父元素不放 background-image ——
+   否则会有一层静态图标压在会动的伪元素下面，两层重叠，
+   视觉上就把动画"钉死"了（这就是之前看起来没动画的原因） */
+.menu__item {
+  position: relative;
+  image-rendering: pixelated;
+  padding-left: 36px;
+}
+
+.menu__item::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  image-rendering: pixelated;
+  animation: iconFloat 2.4s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.menu__item:nth-child(1)::after { background-image: url("../../icons/7-fight.png"); }
+.menu__item:nth-child(2)::after { background-image: url("../../icons/8-act.png"); animation-delay: 0.3s; }
+.menu__item:nth-child(3)::after { background-image: url("../../icons/9-item.png"); animation-delay: 0.6s; }
+.menu__item:nth-child(4)::after { background-image: url("../../icons/10-mercy.png"); animation-delay: 0.9s; }
+
+.menu__item:hover::after {
+  animation: iconHop 0.55s steps(2, end) infinite;
+  filter: drop-shadow(0 0 8px rgba(255, 214, 120, 0.85));
+}
+
+@keyframes iconFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+@keyframes iconHop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-5px) rotate(-7deg); }
+}
+
+/* ---------- 5. reduced-motion 降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sprite,
+  .menu__cursor,
+  .menu__item::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- FIGHT 按钮只保留剑图标 ---------- */
+/* .menu__item--fight 的 ::after 已经挂了剑的 PNG，前面的红心光标是重复的，隐藏 */
+.menu__item--fight .menu__cursor {
+  display: none;
+}
